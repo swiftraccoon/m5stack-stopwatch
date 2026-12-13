@@ -1,0 +1,12 @@
+[package]
+name = "familiar-drivers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Host-testable I2C drivers for the M5Stack StopWatch hardware"
+publish = false
+
+[dependencies]
+bmi2 = "0.1.2"
+embedded-hal = { workspace = true }

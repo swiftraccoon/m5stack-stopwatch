@@ -1,0 +1,28 @@
+[package]
+name = "familiar-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Portable care controls and watch face for Familiar"
+publish = false
+
+[dependencies]
+qrcodegen-no-heap = "1.8.1"
+familiar-mind = { path = "../familiar-mind" }
+familiar-rig.workspace = true
+embedded-storage = "0.3.2"
+familiar-core.workspace = true
+familiar-power = { path = "../familiar-power" }
+familiar-social = { path = "../familiar-social" }
+familiar-drivers = { path = "../familiar-drivers" }
+familiar-render = { path = "../familiar-render" }
+
+[build-dependencies]
+familiar-rig.workspace = true
+familiar-assets.workspace = true
+familiar-render = { path = "../familiar-render" }
+
+[dev-dependencies]
+png = "0.18.1"
+zeroize = { version = "1.8", default-features = false }

@@ -1,0 +1,4 @@
+# The watch needs Espressif's Xtensa fork. See docs/development.md for setup.
+# Host tools and previews use cargo +1.96.0.
+[toolchain]
+channel = "esp"

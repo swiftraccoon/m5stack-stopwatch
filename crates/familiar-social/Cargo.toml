@@ -1,0 +1,23 @@
+[package]
+name = "familiar-social"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "ESP-NOW pet signature, gift, and playdate protocol for Familiar"
+publish = false
+
+[dependencies]
+ed25519-dalek = { version = "2.2.0", default-features = false, features = ["fast", "zeroize"] }
+zeroize = { version = "1.8", default-features = false }
+familiar-core = { workspace = true }
+familiar-mind = { path = "../familiar-mind", optional = true }
+smoltcp = { workspace = true, optional = true }
+
+[features]
+lan = ["dep:familiar-mind", "dep:smoltcp"]
+
+[dev-dependencies]
+familiar-mind = { path = "../familiar-mind" }
+heapless = "0.9"
+smoltcp = { workspace = true, features = ["socket-dhcpv4"] }

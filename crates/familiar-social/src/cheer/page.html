@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Firefly field · Familiar</title>
+<style>
+body { margin:0; color:#fff4dc; font:17px system-ui; text-align:center; background:#14243b }
+main { margin:auto; width:min(92%,430px); padding:4vh 0 }
+header { display:flex; justify-content:space-between; color:#8fe8db; letter-spacing:.1em; font-weight:bold }
+h1 { font-size:2.2em; letter-spacing:-.05em; margin:.6em 0 .3em }
+p { display:grid; align-content:center; margin:0 0 1em; color:#bbccdf; min-height:2.6em; line-height:1.3; padding:.5em .8em }
+.bubble { position:relative; border-radius:20px; background:#fff4dc; color:#14243b; font-weight:bold; text-wrap:balance }
+.bubble:after { content:""; position:absolute; bottom:-7px; left:24%; width:16px; height:16px; background:inherit; transform:rotate(45deg) }
+section { position:relative; height:43vh; min-height:220px; border-radius:32px; overflow:hidden;
+ background:radial-gradient(ellipse at 70% 95%,#34756d,transparent 55%),linear-gradient(#23395a,#204754) }
+section:before { content:"✦　　 ·　　　 ✧　 ·　　✦　 ·　 　✧　　　 ·　　✦"; color:#9ac8d6; line-height:3.5; font-size:22px }
+button { position:absolute; top:45%; left:50%; margin:-38px; width:76px; height:76px; border:0; border-radius:50%;
+ font-size:42px; background:#fff9bc; color:#be6517; box-shadow:0 0 45px #f9c95699; touch-action:manipulation }
+button:disabled { opacity:.35 }
+@media (prefers-reduced-motion:no-preference) {
+ button { transition:top .3s,left .3s; animation:float 1.6s infinite alternate }
+ @keyframes float { to { transform:translateY(14px) } }
+}
+footer { margin:1em; color:#ffdb81 }
+</style>
+<main>
+<header>FAMILIAR <span id="clock"></span></header>
+<h1>Firefly field</h1>
+<p id="note" role="status">Finding your pet…</p>
+<section><button id="star" disabled aria-label="Cheer your pet">✦</button></section>
+<footer id="score" aria-live="polite"></footer>
+</main>
+<script>
+const el = id => document.getElementById(id)
+const star = el('star')
+const note = el('note')
+let points = 0, end, unlock, done = false
+
+function finish() {
+  done = true
+  clearTimeout(unlock)
+  clearInterval(tick)
+  star.disabled = true
+  el('clock').textContent = ''
+  note.className = ''
+  note.textContent = 'Visit ended. Start a new one on your watch.'
+}
+
+const tick = setInterval(() => {
+  if (!end) return
+  const left = Math.ceil((end - Date.now()) / 1000)
+  if (left <= 0) finish()
+  else el('clock').textContent = left + 's'
+}, 250)
+
+async function play(tap = false, retry = true) {
+  if (done) return
+  star.disabled = true
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 3000)
+  const options = { signal: controller.signal }
+  if (tap) {
+    options.method = 'POST'
+    options.headers = { 'X-Familiar': 'cheer' }
+  }
+  try {
+    const response = await fetch(tap ? '/cheer' : '/state', options)
+    const s = await response.json()
+    if (done) return
+    end = Date.now() + s.left * 1000
+    const pet = s.pet.toLowerCase()
+    note.className = s.line ? 'bubble' : ''
+    note.textContent = s.line || 'Tap the light to cheer your ' + pet + '.'
+    el('score').textContent = s.mood + ' ' + pet + ' · ' + s.cheers + (s.cheers === 1 ? ' cheer' : ' cheers')
+    if (points !== s.cheers) {
+      points = s.cheers
+      star.style.top = 20 + Math.random() * 55 + '%'
+      star.style.left = 20 + Math.random() * 60 + '%'
+    }
+    unlock = setTimeout(() => star.disabled = false, s.wait)
+  } catch {
+    // If a response was lost, read the score without repeating the cheer.
+    if (retry) setTimeout(() => play(false, false), 300)
+    else finish()
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+star.onclick = () => play(true)
+play()
+</script>
+</html>

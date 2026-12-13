@@ -1,0 +1,60 @@
+[package]
+name = "familiar-firmware"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "ESP32-S3 firmware for the M5Stack StopWatch"
+publish = false
+
+[[bin]]
+name = "familiar"
+path = "src/main.rs"
+test = false
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(familiar_production)'] }
+
+[features]
+default = ["console"]
+console = ["dep:esp-println"]
+panel-capture = []
+palette-test = []
+rest-test = ["esp-alloc?/internal-heap-stats"]
+watchdog-test = []
+sleep-test = ["rest-test"]
+clock-sync = []
+wireless-test = ["wireless", "rest-test"]
+wireless = ["lan", "bluetooth"]
+lan = ["nearby", "dep:smoltcp", "familiar-social/lan"]
+bluetooth = ["nearby", "esp-radio/ble"]
+nearby = ["dep:nb", "dep:zeroize", "dep:esp-alloc", "dep:esp-radio", "dep:esp-rtos"]
+voice-test = []
+motion-test = []
+star-test = []
+trail-test = []
+friends-test = []
+diagnostics = ["dep:bmi2"]
+
+[dependencies]
+nb = { version = "1.1", optional = true }
+zeroize = { version = "1.8", default-features = false, optional = true }
+familiar-power = { path = "../familiar-power" }
+portable-atomic = { version = "1", default-features = false }
+esp-sync = { version = "0.3.0", features = ["esp32s3"] }
+smoltcp = { workspace = true, optional = true }
+static_cell = "2.1.1"
+familiar-app = { path = "../familiar-app" }
+familiar-core.workspace = true
+familiar-social = { path = "../familiar-social" }
+esp-hal = { version = "~1.2.3", features = ["esp32s3", "unstable"] }
+esp-bootloader-esp-idf = { version = "0.6.0", features = ["esp32s3", "embedded-storage"] }
+esp-storage = { version = "0.10.0", features = ["esp32s3"] }
+esp-println = { optional = true, version = "0.18.0", default-features = false, features = ["esp32s3", "jtag-serial", "critical-section"] }
+embedded-hal.workspace = true
+familiar-drivers = { path = "../familiar-drivers" }
+bmi2 = { version = "0.1.2", optional = true }
+es8311 = "0.1.1"
+esp-radio = { version = "=1.0.0-beta.1", features = ["esp32s3", "esp-now", "wifi", "unstable"], optional = true }
+esp-rtos = { version = "0.4.0", features = ["esp32s3", "esp-radio"], optional = true }
+esp-alloc = { version = "0.11.0", features = ["esp32s3"], optional = true }

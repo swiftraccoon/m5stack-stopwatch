@@ -1,0 +1,10 @@
+[package]
+name = "familiar-power"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Display pacing, battery reserve and load estimates for Familiar"
+publish = false
+
+[dependencies]

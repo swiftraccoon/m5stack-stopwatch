@@ -1,0 +1,12 @@
+[package]
+name = "asset-bake"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Bake the Familiar pet mesh into a compact firmware asset"
+publish = false
+
+[dependencies]
+familiar-rig.workspace = true
+familiar-assets.workspace = true

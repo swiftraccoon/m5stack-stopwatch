@@ -1,0 +1,60 @@
+[workspace]
+resolver = "3"
+exclude = ["vendor/esp-radio"]
+members = [
+    "crates/familiar-core",
+    "crates/familiar-render",
+    "crates/familiar-rig",
+    "crates/familiar-app",
+    "crates/familiar-mind",
+    "crates/familiar-drivers",
+    "crates/familiar-social",
+    "crates/familiar-assets",
+    "crates/familiar-power",
+    "crates/familiar-firmware",
+    "tools/asset-bake",
+    "tools/release-image",
+]
+default-members = [
+    "crates/familiar-core",
+    "crates/familiar-render",
+    "crates/familiar-rig",
+    "crates/familiar-app",
+    "crates/familiar-mind",
+    "crates/familiar-drivers",
+    "crates/familiar-social",
+    "crates/familiar-assets",
+    "crates/familiar-power",
+    "tools/asset-bake",
+    "tools/release-image",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "0BSD"
+
+[workspace.dependencies]
+smoltcp = { version = "0.12", default-features = false, features = ["alloc", "medium-ethernet", "proto-ipv4", "proto-dhcpv4", "socket-udp", "socket-tcp"] }
+embedded-hal = "1.0.0"
+libm = "0.2.8"
+familiar-core = { path = "crates/familiar-core" }
+familiar-assets = { path = "crates/familiar-assets" }
+familiar-rig = { path = "crates/familiar-rig" }
+
+# The 0.23.0 release splits Reset across global_asm blocks. The esp-hal
+# v1.2.3 tree includes esp-rs/esp-hal#6497 while preserving the 1.95 MSRV.
+[patch.crates-io]
+xtensa-lx-rt = { git = "https://github.com/esp-rs/esp-hal", rev = "68fb7f9e91e78586e57d28c7ddc3b4fc78e1c9d2" }
+xtensa-lx = { git = "https://github.com/esp-rs/esp-hal", rev = "68fb7f9e91e78586e57d28c7ddc3b4fc78e1c9d2" }
+# Bound BLE input before it can consume the watch's shared radio heap.
+esp-radio = { path = "vendor/esp-radio" }
+
+# Keep the watch's hot rendering and input paths small. Use the regular
+# release settings for the triangle rasterizer in familiar-render.
+[profile.release.package.familiar-app]
+opt-level = "s"
+
+[profile.production]
+inherits = "release"

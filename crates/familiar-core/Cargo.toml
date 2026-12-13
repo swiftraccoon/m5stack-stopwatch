@@ -1,0 +1,10 @@
+[package]
+name = "familiar-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Deterministic, allocation-free pet simulation for Familiar"
+publish = false
+
+[dependencies]

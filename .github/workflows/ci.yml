@@ -1,0 +1,128 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  advisories:
+    name: RustSec dependency check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        with:
+          tool: cargo-audit@0.23.0
+          fallback: none
+      # Invoke the binary directly so rustup doesn't require the watch toolchain.
+      - run: cargo-audit audit --file Cargo.lock
+
+  host:
+    name: Host checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install host toolchain
+        run: rustup toolchain install 1.96.0 --profile minimal --component rustfmt,clippy --no-self-update
+      - name: Format
+        run: cargo +1.96.0 fmt --all -- --check
+      - name: Reproduce the pet language model
+        run: cargo +1.96.0 run --locked --release -p familiar-mind --example train -- --check
+      - name: Reproduce the checked-in pet meshes
+        run: |
+          cargo +1.96.0 run --locked -p asset-bake -- --all "$RUNNER_TEMP/pets"
+          for mesh in "$RUNNER_TEMP"/pets/*.fpet; do
+            cmp "assets/${mesh##*/}" "$mesh"
+          done
+      - name: Clippy
+        run: cargo +1.96.0 clippy --locked --workspace --exclude familiar-firmware --all-targets -- -D warnings
+      - name: Tests
+        run: cargo +1.96.0 test --locked --workspace --exclude familiar-firmware
+      - name: Check host API documentation
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo +1.96.0 doc --locked --no-deps
+      # The examples assert game outcomes when they run.
+      - name: Render the pet, watch controls, activities and games
+        run: |
+          cargo +1.96.0 run --locked -p familiar-app --example preview
+          cargo +1.96.0 run --locked --release -p familiar-app --example pets
+          cargo +1.96.0 run --locked --release -p familiar-app --example nest
+          cargo +1.96.0 run --locked --release -p familiar-app --example talk
+          cargo +1.96.0 run --locked --release -p familiar-app --example ambient
+          cargo +1.96.0 run --locked --release -p familiar-app --example calendar
+          cargo +1.96.0 run --locked --release -p familiar-app --example together
+          cargo +1.96.0 run --locked --release -p familiar-app --example wireless
+          cargo +1.96.0 run --locked --release -p familiar-app --example moonrise
+          cargo +1.96.0 run --locked --release -p familiar-app --example tilt
+          cargo +1.96.0 run --locked --release -p familiar-app --example starcatch
+          cargo +1.96.0 run --locked --release -p familiar-app --example trails
+          cargo +1.96.0 run --locked --release -p familiar-app --example friends
+          cargo +1.96.0 run --locked --release -p familiar-app --example friends -- album
+      - name: Test the default workspace on the minimum supported Rust version
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --no-self-update
+          cargo +1.95.0 test --locked
+
+  firmware:
+    name: ESP32-S3 firmware
+    runs-on: ubuntu-latest
+    steps:
+      - uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        with:
+          tool: espup@0.19.0
+          fallback: none
+      - name: Install Xtensa toolchain
+        run: |
+          espup install --targets esp32s3 --toolchain-version 1.100.0.0 --skip-version-parse
+          source "$HOME/export-esp.sh"
+          objdump=$(command -v xtensa-esp32s3-elf-objdump)
+          dirname "$objdump" >> "$GITHUB_PATH"
+          echo "LIBCLANG_PATH=$LIBCLANG_PATH" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Link the pet firmware
+        run: cargo +esp firmware --locked
+      # A split Reset routine can link successfully while skipping main.
+      - name: Check the Xtensa reset path
+        run: |
+          xtensa-esp32s3-elf-objdump --disassemble=Reset target/xtensa-esp32s3-none-elf/release/familiar | grep -F '<main>'
+      - name: Link the unsigned production candidate
+        run: cargo +esp production
+      # RFC 8032 test public key, never a release authority. Exercise the
+      # enrollment path with a separate local build that CI does not publish.
+      - name: Link the production peer verification fixture
+        env:
+          FAMILIAR_PEER_ROOT: "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+        run: cargo +esp production
+      - name: Link the isolated watchdog replay
+        run: cargo +esp firmware --locked --features watchdog-test
+      - name: Link playable ESP-NOW, Bluetooth and Wi-Fi
+        run: cargo +esp firmware --locked --features wireless
+      - name: Link the speech and memory replay
+        run: cargo +esp firmware --locked --features wireless,voice-test
+      - name: Link the watch replay with all radio probes
+        run: cargo +esp firmware --locked --features wireless-test
+      - name: Link the timer wake and display replay
+        run: cargo +esp firmware --locked --features sleep-test,wireless
+      - name: Link the playable image with ESP-NOW alone
+        run: cargo +esp firmware --locked --features nearby
+      - name: Link the watch replay with ESP-NOW probes
+        run: cargo +esp firmware --locked --features rest-test,nearby
+      # The motion replay takes precedence in the all-features image.
+      - name: Link Starcatch replay with wardrobe captures
+        run: cargo +esp firmware --locked --features star-test,panel-capture
+      - name: Link the trail replay with picnic captures
+        run: cargo +esp firmware --locked --features trail-test,panel-capture
+      - name: Link the Friends replay with Find Me captures
+        run: cargo +esp firmware --locked --features friends-test,panel-capture
+      - name: Link firmware with diagnostics and panel capture
+        run: cargo +esp firmware --locked --all-features

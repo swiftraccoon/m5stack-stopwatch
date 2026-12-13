@@ -1,0 +1,9 @@
+[alias]
+# Build an unsigned candidate for the external production signer. No runner.
+production = "rustc --locked -Zbuild-std=core,alloc -p familiar-firmware --bin familiar --profile production --no-default-features --features lan --target xtensa-esp32s3-none-elf -- --cfg familiar_production"
+firmware = "build -Zbuild-std=core,alloc -p familiar-firmware --release --target xtensa-esp32s3-none-elf"
+flash = "run -Zbuild-std=core,alloc -p familiar-firmware --release --target xtensa-esp32s3-none-elf"
+
+[target.xtensa-esp32s3-none-elf]
+runner = "espflash flash --monitor --chip esp32s3"
+rustflags = ["-C", "link-arg=-Wl,-Tlinkall.x"]
